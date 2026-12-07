@@ -7,6 +7,9 @@ tính (``MultiTracker.step`` đã trừ ra).
 
 Chạy:  python -m edge_ai.experiments.frame_latency   (trong backend/)
 Ghi:   data/results/frame_latency.json
+
+``main(runs=..., frames=...)`` mặc định đúng như số đã công bố (8x220, 5x200,
+5x120). Chỉ test hạ xuống vài khung để kiểm cấu trúc kết quả cho nhanh.
 """
 
 import os
@@ -49,7 +52,8 @@ def cpu_model():
     return platform.processor()
 
 
-def main(out=RESULTS_DIR / "frame_latency.json"):
+def main(out=RESULTS_DIR / "frame_latency.json", runs=(8, 5, 5), frames=(220, 200, 120)):
+    """``runs`` và ``frames``: (một mục tiêu, nhiều mục tiêu, 10 mục tiêu)."""
     models = load_models()
     warmup(models)
     res = {
@@ -66,7 +70,7 @@ def main(out=RESULTS_DIR / "frame_latency.json"):
         "budget_ms": LATENCY_BUDGET_MS,
     }
     # Tên đầy đủ để hạt giống trùng evaluate.main (seed = SEED + 100*i + len(name))
-    # 1) Một mục tiêu: 7 kịch bản của evaluate.main, 8 lần x 220 khung
+    # 1) Một mục tiêu: 7 kịch bản của evaluate.main, mặc định 8 lần x 220 khung
     names = [
         ("S1 · trời quang, drone đa cánh quạt", dict(kind="multirotor", w=Weather())),
         ("S2 · đêm + sương mù dày", dict(kind="multirotor", w=Weather(fog=0.85, night=True))),
@@ -84,20 +88,21 @@ def main(out=RESULTS_DIR / "frame_latency.json"):
     ]
     single = []
     for name, kw in names:
-        for i in range(8):
-            r = run_scenario(models, seed=SEED + 100 * i + len(name), n_frames=220, **kw)
+        for i in range(runs[0]):
+            r = run_scenario(models, seed=SEED + 100 * i + len(name), n_frames=frames[0], **kw)
             single += list(r["pipeline"].timing["total"])[3:]
     res["single_target_pipeline"] = stats(single)
     print("single", res["single_target_pipeline"], flush=True)
-    # 2) Nhiều mục tiêu: 4 kịch bản của evaluate_mtt.main, 5 lần x 200 khung (thô, không lấy min)
+    # 2) Nhiều mục tiêu: 4 kịch bản của evaluate_mtt.main, mặc định 5 lần x 200 khung
+    #    (thô, không lấy min)
     multi = {}
     for si, (name, spec, w, clutter) in enumerate(SCENARIOS):
         ts = []
-        for i in range(5):
+        for i in range(runs[1]):
             rng = np.random.default_rng(SEED + 5000 + 97 * si + i)
-            tgs = build_targets(spec, 200, rng)
+            tgs = build_targets(spec, frames[1], rng)
             mt = MultiTracker(models, raw_provider=RawProvider(tgs, w, rng))
-            for k in range(200):
+            for k in range(frames[1]):
                 dets = sense_all(
                     tgs, k, w, rng, eo_az=mt.turret.az, clutter_rate=clutter, raw=False
                 )
@@ -107,14 +112,14 @@ def main(out=RESULTS_DIR / "frame_latency.json"):
         multi[name] = stats(ts)
         print(name, multi[name], flush=True)
     res["multi_target_mtt"] = multi
-    # 3) 10 mục tiêu (trường hợp nặng nhất của scaling), 120 khung x 5 lần, thô
+    # 3) 10 mục tiêu (trường hợp nặng nhất của scaling), mặc định 120 khung x 5 lần, thô
     rows = []
-    for rep in range(5):
+    for rep in range(runs[2]):
         rng = np.random.default_rng(SEED + 900 + 10 + rep)
         w = Weather()
-        tgs = build_targets(fan_targets(["multirotor"] * 10, spread=90.0), 120, rng)
+        tgs = build_targets(fan_targets(["multirotor"] * 10, spread=90.0), frames[2], rng)
         mt = MultiTracker(models, raw_provider=RawProvider(tgs, w, rng))
-        for k in range(120):
+        for k in range(frames[2]):
             dets = sense_all(tgs, k, w, rng, eo_az=mt.turret.az, clutter_rate=1.0, raw=False)
             mt.step(dets, w, k)
             mt.point_camera(k)

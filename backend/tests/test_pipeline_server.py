@@ -430,11 +430,14 @@ def test_figures_ve_duoc_tu_ket_qua_json(tmp_path, monkeypatch):
     """Smoke test cho script vẽ hình: lỗi đổi tên đường dẫn trong đợt tái cấu
     trúc đã lọt qua vì không test nào chạy tới figures.py."""
     pytest.importorskip("matplotlib")
+    from edge_ai.experiments import figure_style as ST
     from edge_ai.experiments import figures as FG
 
-    monkeypatch.setattr(FG, "FIG", tmp_path)
+    # Thư mục ra và ngôn ngữ nằm ở figure_style (figures.py chỉ còn main và
+    # nhập lại các hàm vẽ); lệnh cũ ``figures.fig_*`` vẫn phải gọi được.
+    monkeypatch.setattr(ST, "FIG", tmp_path)
     for lang in ("vi", "en"):
-        monkeypatch.setattr(FG, "L", lang)
+        monkeypatch.setattr(ST, "L", lang)
         for fn in (FG.fig_accuracy, FG.fig_latency, FG.fig_scenarios, FG.fig_adversarial):
             fn()
     assert len(list(tmp_path.glob("*.png"))) == 8

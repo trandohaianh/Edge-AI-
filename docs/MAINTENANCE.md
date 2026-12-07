@@ -1,6 +1,6 @@
 # Kế hoạch bảo trì và danh sách cải tiến (bước 10)
 
-> Cập nhật: 23/11/2026. Ưu tiên P1 (nên làm trước khi đem lên trạm thật),
+> Cập nhật: 23/11/2026; các dòng numpy, tách file và test cập nhật 07/12/2026. Ưu tiên P1 (nên làm trước khi đem lên trạm thật),
 > P2 (nên làm trong vài tháng đầu), P3 (khi có điều kiện).
 
 ## 1. Việc định kỳ
@@ -27,7 +27,9 @@
 | ~~P2~~ ✅ 22/11 | Tách JS khỏi `index.html`, bỏ `'unsafe-inline'` trong CSP | SECURITY R-3 | Nửa ngày |
 | ~~P2~~ ✅ 22/11 | Kiểm thử đầu-cuối tự động bằng Playwright, cho vào CI | Đã có 6 bài trong `backend/tests/e2e`, job `e2e` trong CI (TEST_PLAN mục 3) | — |
 | P2 (một phần ✅ 23/11) | Chạy liên tục 7 ngày: theo dõi bộ nhớ, sao lưu thật mỗi 24 h | Đã có công cụ `experiments/soak.py`; chạy 40 phút đạt và tìm ra L-7 (TEST_PLAN mục 6). Còn chạy đủ 7 ngày: `--minutes 10080` | 7 ngày chạy nền |
-| **P1** | Nâng numpy của Python `E:\` trên máy dev lên 2.5.5, hoặc dùng venv cài từ `requirements.lock` | Bản 2.4.0 đang cài rò bộ nhớ (L-7); test `test_numpy_khong_ro_bo_nho…` sẽ báo hỏng tới khi nâng | 5 phút, chủ máy làm |
+| P1 (một phần ✅ 07/12) | Nâng numpy của Python `E:\` trên máy dev lên 2.5.5, hoặc dùng venv | Bản 2.4.0 đang cài rò bộ nhớ (L-7); test `test_numpy_khong_ro_bo_nho…` hỏng với nó. **Đã có** venv `D:\_t\edge_ai_venv` (`--system-site-packages` + numpy 2.5.5): toàn bộ test và 6 bài đầu-cuối đạt trong đó. **Còn**: `E:\python.exe` vẫn là 2.4.0, chủ máy quyết định có nâng không | 5 phút, chủ máy làm |
+| ~~P2~~ ✅ 07/12 | Tách tệp mã quá ~500 dòng: `api/server.py` (573) và `experiments/figures.py` (631) | CONVENTIONS mục 5. Hình vẽ lại giống từng byte, toàn bộ test và 6 bài đầu-cuối đạt | — |
+| ~~P2~~ ✅ 07/12 | Test cho `experiments/soak.py` và `frame_latency.py` | `test_soak.py`, `test_frame_latency.py` (14 test) | — |
 | ~~P2~~ ✅ 23/11 (phần x86) | Xuất các mạng sang ONNX | Cả 3 mạng xuất được, cùng kết quả với PyTorch, ONNX Runtime nhanh hơn khoảng 2–4 lần trên x86; job `onnx` trong CI. **Còn**: TensorRT FP16 trên Jetson | Nửa ngày trên Jetson |
 | P3 | Tài khoản riêng cho từng chuyên viên (L-3); khi đó chuyển nhật ký sang PostgreSQL, giữ cột băm | SECURITY R-1; kéo theo nghĩa vụ dữ liệu cá nhân (SECURITY mục 4) | 1–2 tuần |
 | P3 | JPDA/MHT cho quỹ đạo cắt nhau | Giới hạn của GNN (ARCHITECTURE mục 5) | 1–2 tuần |

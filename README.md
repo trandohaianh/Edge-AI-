@@ -81,7 +81,7 @@ pip install -r requirements-dev.txt
 python -m uvicorn edge_ai.api.server:app --app-dir backend --port 8099
 # mở http://localhost:8099
 
-python -m pytest            # 82 bài kiểm thử
+python -m pytest            # 124 bài kiểm thử
 EDGE_E2E=1 python -m pytest backend/tests/e2e   # 6 bài đầu-cuối trên Chromium (cần extra e2e)
 ```
 
@@ -104,24 +104,32 @@ backend/                     BACKEND — Python, gói "edge_ai"
     ml/                      mạng nơ-ron
       nets.py                  MicroDopplerNet, TrajTransformer, RFNet (CNN 1D, để so sánh)
       rf_stft.py               RF: tầng STFT cố định + CNN 2D
+      calibration.py           nhiệt độ T hiệu chỉnh xác suất hai bộ phân loại (E1)
     tracking/                bám quỹ đạo
       ekf.py                   EKF đa cảm biến, Jacobian giải tích, dự đoán theo lô
       fusion.py                hợp nhất nhận dạng có trọng số tin cậy, phát hiện mâu thuẫn
       pipeline.py              vòng xử lý một mục tiêu, nạp mô hình
       mtt.py                   NHIỀU mục tiêu: GNN + cổng χ², M-of-N, trần mạng nặng mỗi khung
     api/                     máy chủ
-      server.py                FastAPI: dashboard, /api/*, xác thực, header bảo mật
+      server.py                FastAPI: đường dẫn /api/*, xác thực, header bảo mật
+      engine.py                Engine 10 Hz: vòng xử lý, nhật ký quyết định
+      demo_scenarios.py        bảng 7 kịch bản của dashboard
       audit_log.py             nhật ký quyết định chuỗi băm SHA-256, chia theo tháng + công cụ kiểm tra
       audit_backup.py          sao lưu / khôi phục / dọn 12 tháng
       auth.py                  chặn dò mã truy cập (khoá tạm theo IP)
     experiments/             đánh giá (không chạy trên trạm)
-      evaluate.py, evaluate_mtt.py, adversarial.py, bench_edge.py, figures.py
+      evaluate.py, evaluate_mtt.py, adversarial.py   độ chính xác, nhiều mục tiêu, chống đánh lừa
+      bench_edge.py, frame_latency.py                độ trễ từng mô hình, p50/p95/p99 một khung
+      calibrate.py, export_onnx.py, soak.py          học T, xuất ONNX, chạy dài
+      figures.py (+ figure_style, figures_diagrams, figures_results)  vẽ hình báo cáo
     training/                huấn luyện (offline)
       train_detect.py, train_rf2.py, train_traj_ekf.py, train_traj.py, ablation_rf.py
-  tests/                     pytest: test_core, test_mtt, test_pipeline_server, test_audit_backup
+  tests/                     pytest: test_core, test_mtt, test_pipeline_server, test_audit_backup,
+                             test_calibration, test_loi_ro_rang, test_onnx_export, test_soak,
+                             test_frame_latency
     e2e/                     Playwright: máy chủ thật + Chromium thật (chỉ chạy khi EDGE_E2E=1)
 frontend/                    FRONTEND — dashboard tĩnh (HTML/CSS/JS thuần, không cần build)
-  index.html
+  index.html, app.js
 data/                        DỮ LIỆU
   models/                    trọng số .pt (commit, tổng < 1 MB)
   results/                   số đo .json mà báo cáo và dashboard đọc
@@ -130,7 +138,7 @@ deploy/                      TRIỂN KHAI: Dockerfile, docker-compose.yml, Caddy
 docs/                        PRD.md (yêu cầu), ARCHITECTURE, DATA, UI, SECURITY, TEST_PLAN,
                              DEPLOY, MAINTENANCE, CONVENTIONS (.md); báo cáo DOCX/PDF, slide, hình
 reports/                     báo cáo rà soát 01, phát triển 02, bộ khung 03
-.github/workflows/ci.yml     CI: lint → test → build Docker + kiểm tra sống
+.github/workflows/ci.yml     CI 6 job: lint, quét lỗ hổng, test, đầu-cuối, ONNX, build Docker + kiểm tra sống
 pyproject.toml               gói, cấu hình pytest và ruff
 requirements.txt             thư viện cần (ghi >=); requirements.lock: bản KHOÁ kèm SHA-256 mà Docker và CI cài
 .pre-commit-config.yaml      ruff, ruff-format, chặn tệp lớn và khoá riêng trước mỗi commit
@@ -229,9 +237,9 @@ pre-commit install               # một lần: tự chạy ruff + chặn tệp 
 pre-commit run --all-files
 ```
 
-CI (`.github/workflows/ci.yml`) chạy cùng các bước đó, quét lỗ hổng thư viện
-(`deploy/audit-deps.sh`), rồi build ảnh Docker và gọi `/api/health` để kiểm
-tra container sống.
+CI (`.github/workflows/ci.yml`, 6 job) chạy cùng các bước đó, quét lỗ hổng thư
+viện (`deploy/audit-deps.sh`), chạy 6 bài đầu-cuối trên Chromium, kiểm tra xuất
+ONNX, rồi build ảnh Docker và gọi `/api/health` để kiểm tra container sống.
 
 Thêm hoặc nâng thư viện: sửa `requirements.txt`, rồi chạy
 `bash deploy/lock-deps.sh` (cần Docker) để sinh lại `requirements.lock`. Không
@@ -246,11 +254,13 @@ cd backend
 python -m edge_ai.training.train_detect md      # micro-Doppler           (~17 phút)
 python -m edge_ai.training.train_rf2            # RF STFT + CNN 2D        (~13 phút)
 python -m edge_ai.training.ablation_rf          # so với CNN 1D I/Q thô   (~3 phút)
+python -m edge_ai.experiments.calibrate         # học nhiệt độ T cho hai bộ phân loại (E1)
 python -m edge_ai.training.train_traj_ekf       # Transformer quỹ đạo     (~3 phút)
 python -m edge_ai.experiments.evaluate          # 7 kịch bản              (~3 phút)
 python -m edge_ai.experiments.adversarial       # chống đánh lừa          (~1 phút)
 python -m edge_ai.experiments.evaluate_mtt      # nhiều mục tiêu          (~6 phút)
 python -m edge_ai.experiments.bench_edge        # độ trễ từng mô hình trên máy này
+python -m edge_ai.experiments.frame_latency     # p50/p95/p99 thô của một khung (E4-A)
 python -m edge_ai.experiments.figures           # vẽ lại toàn bộ hình, song ngữ
 cd ../docs/build && node report.js vi && node report.js en && node slides.js vi && node slides.js en
 ```

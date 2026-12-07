@@ -2,7 +2,8 @@
 
 > Tài liệu này mô tả **cái đã xây**, viết lại cho rõ sau khi làm. Yêu cầu gốc
 > nằm ở [PRD.md](PRD.md). Quy ước mã nằm ở [CONVENTIONS.md](CONVENTIONS.md).
-> Cập nhật: 22/11/2026.
+> Cập nhật: 22/11/2026; sửa 07/12/2026 theo E1 (hiệu chỉnh T), E2 (cổng χ² của EKF) và việc
+> tách `api/server.py` thành `server.py` + `engine.py`.
 
 ## 1. Bức tranh tổng thể
 
@@ -14,8 +15,8 @@ flowchart LR
     subgraph May_tram["Máy trạm (Docker)"]
         direction LR
         SIM["Mô phỏng 4 cảm biến<br/>sim/"] --> TRK["Bám quỹ đạo + nhận dạng<br/>tracking/ + ml/"]
-        TRK --> ENG["Engine 10 Hz<br/>api/server.py"]
-        ENG --> API["FastAPI<br/>/api/*"]
+        TRK --> ENG["Engine 10 Hz<br/>api/engine.py"]
+        ENG --> API["FastAPI<br/>api/server.py: /api/*"]
         API --> LOG[("Nhật ký quyết định<br/>JSONL chuỗi băm<br/>volume edge-audit")]
         BAK["Dịch vụ backup<br/>mỗi ngày"] --> LOG
         BAK --> BKV[("Bản sao lưu<br/>volume edge-backups")]
@@ -27,12 +28,16 @@ flowchart LR
 **Luồng một khung (100 ms):**
 1. Mô phỏng sinh số đo của radar, RF, EO/IR, LiDAR, kèm báo động giả.
 2. Bộ bám nhiều mục tiêu ghép số đo vào vết bám:
-   - GNN (thuật toán Hungary) với cổng χ² 99,9%;
-   - quản lý vết theo luật M-of-N.
+   - GNN (thuật toán Hungary) với cổng χ² 99,9% (`tracking/mtt.py`);
+   - quản lý vết theo luật M-of-N;
+   - trong `EKF.update`, số đo hỏng bị loại bằng cổng χ² chuẩn 99,99% theo số
+     chiều của số đo, với nhiễu gia tốc `sigma_a` = 10 m/s² (E2, 25/11/2026).
 3. Với vết đã xác nhận, chạy các mạng học sâu, tối đa **2 ảnh phổ + 1 đoạn
    I/Q mỗi khung**, ưu tiên vết còn mơ hồ:
    - CNN micro-Doppler;
    - CNN RF (STFT).
+   Logit của hai mạng được chia cho nhiệt độ T học trên tập kiểm định
+   (`ml/calibration.py`, E1) trước khi tính xác suất.
 4. Hợp nhất nhận dạng theo độ tin cậy từng cảm biến. Phát hiện mâu thuẫn, ví
    dụ camera bị nhãn ngụy trang đánh lừa.
 5. Khi mất dấu: EKF dự đoán tiếp, Transformer sửa sai số dự đoán.
@@ -47,9 +52,9 @@ chỉ có xem, xác nhận/bỏ qua và đổi kịch bản (PRD A-12).
 | Khối | Thư mục | Làm gì | Chạy trên trạm? |
 |---|---|---|---|
 | Mô phỏng | `backend/edge_ai/sim/` | Quỹ đạo 3D, thời tiết, mô hình đo 4 cảm biến, I/Q, micro-Doppler | Có |
-| Mạng nơ-ron | `backend/edge_ai/ml/` | MicroDopplerNet, RF STFT+CNN, TrajTransformer | Có (chỉ suy luận) |
+| Mạng nơ-ron | `backend/edge_ai/ml/` | MicroDopplerNet, RF STFT+CNN, TrajTransformer, nhiệt độ hiệu chỉnh T | Có (chỉ suy luận) |
 | Bám quỹ đạo | `backend/edge_ai/tracking/` | EKF, hợp nhất nhận dạng, bám nhiều mục tiêu | Có |
-| Máy chủ | `backend/edge_ai/api/` | Vòng 10 Hz, REST API, xác thực, nhật ký, sao lưu | Có |
+| Máy chủ | `backend/edge_ai/api/` | `engine.py` vòng 10 Hz và nhật ký; `server.py` REST API, xác thực; `audit_*.py` nhật ký, sao lưu | Có |
 | Đánh giá | `backend/edge_ai/experiments/` | Đo độ chính xác, độ trễ, vẽ hình | Không |
 | Huấn luyện | `backend/edge_ai/training/` | Huấn luyện lại trọng số | Không |
 | Giao diện | `frontend/index.html` | Dashboard một trang, HTML/JS thuần | Trình duyệt |

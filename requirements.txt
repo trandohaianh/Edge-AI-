@@ -1,7 +1,9 @@
 # Phụ thuộc khi CHẠY (dashboard + vòng xử lý). Dùng trong deploy/Dockerfile.
 # Trên máy không có GPU nên cài torch bản CPU trước:
 #   pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
-numpy>=1.26
+# 2.4.0 rò bộ nhớ ở np.eye / .flat (L-7, TEST_PLAN mục 6); khớp pyproject.toml.
+# requirements.lock đã ghim 2.5.5 nên không cần sinh lại.
+numpy>=1.26,!=2.4.0
 scipy>=1.11
 torch>=2.2
 fastapi>=0.110

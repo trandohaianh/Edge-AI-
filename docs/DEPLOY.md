@@ -105,9 +105,10 @@ Mỗi tuần: chép bản sao lưu ra ổ ngoài (lệnh ở README).
 
 ## 8. CI/CD
 
-- **CI** (`.github/workflows/ci.yml`): lint → test → build Docker + gọi
-  `/api/health`, cộng job quét lỗ hổng. Chạy trên mọi lần push; **đạt** lần
-  gần nhất ngày 22/11/2026 ([run](https://github.com/trandohaianh/Edge-AI-/actions/runs/45011499960)).
+- **CI** (`.github/workflows/ci.yml`, 6 job): lint, quét lỗ hổng, test, đầu-cuối
+  (Playwright), ONNX, và build Docker + gọi `/api/health`. Chạy trên mọi lần push. Lần ghi lại ở đây:
+  **đạt** cả 4 job lúc đó, ngày 22/11/2026 ([run](https://github.com/trandohaianh/Edge-AI-/actions/runs/45011499960));
+  kết quả các lần push sau đó chưa được ghi lại.
 - **CD:** không tự động triển khai, có chủ đích. Máy trạm nằm trong mạng
   riêng, và cập nhật phải có người làm theo mục 4 và mục 6.
 

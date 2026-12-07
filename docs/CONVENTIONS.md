@@ -12,7 +12,7 @@ backend/edge_ai/        mã Python (gói cài được, tên gói: edge_ai)
   sim/                  mô phỏng cảm biến (thay bằng driver phần cứng khi lên trạm thật)
   ml/                   kiến trúc mạng nơ-ron
   tracking/             EKF, hợp nhất, vòng xử lý một/nhiều mục tiêu
-  api/                  FastAPI + nhật ký quyết định
+  api/                  FastAPI (server.py), vòng xử lý (engine.py), nhật ký quyết định
   experiments/          đánh giá, đo hiệu năng, vẽ hình (không chạy trên trạm)
   training/             huấn luyện (offline)
 backend/tests/          pytest
@@ -68,15 +68,17 @@ experiments, training  →  mọi gói ở trên
 - Chạy tay: `ruff check . && ruff format .`
 - Tự động trước mỗi commit: `pre-commit install` (một lần), sau đó mọi
   commit đều qua ruff, ruff-format, chặn tệp > 1 MB và chặn khoá riêng.
-- CI (`.github/workflows/ci.yml`) chạy lint, test và build Docker cho mỗi lần
-  push.
+- CI (`.github/workflows/ci.yml`) chạy 6 job cho mỗi lần push: lint, quét lỗ
+  hổng, test, đầu-cuối, ONNX, build Docker.
 - Xuống dòng LF (`.gitattributes`), UTF-8 (`.editorconfig`).
 
 ## 5. Kích thước tệp
 
 - Một tệp mã nên dưới **~500 dòng**; quá **800 dòng** thì phải tách theo trách
-  nhiệm. Hiện tại tệp lớn nhất là `experiments/figures.py` (~630 dòng, mỗi
-  hình một hàm độc lập).
+  nhiệm. Từ 07/12/2026 không tệp mã nào quá 500 dòng; lớn nhất là
+  `tracking/pipeline.py` (454 dòng). `api/server.py` (573) và
+  `experiments/figures.py` (631) đã được tách. Tệp test lớn nhất,
+  `backend/tests/test_pipeline_server.py` (~550 dòng), chưa tách.
 - Không gom cả phần mềm vào một tệp: mỗi gói con một trách nhiệm (mục 1).
 
 ## 6. Test

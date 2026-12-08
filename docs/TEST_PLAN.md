@@ -287,7 +287,7 @@ chặn số đo hỏng, nên 99,99% là đủ.
 | M3 · bầy 6 drone, mưa | 1,41 → 1,60 m (+13%) | 1,25 → 1,00 | 100% / 0 / 0 (không đổi) |
 | M4 · 2 drone + 2 chim, sương đêm | 3,54 → 3,93 m (+11%) | 1,17 → 0,90 | 100% / 0 / 0 (không đổi) |
 
-**Đánh đổi đã chấp nhận:** bài một mục tiêu tốt hơn ở 6/7 kịch bản (−6% đến
+**Đánh đổi đã chấp nhận:** bài một mục tiêu tốt hơn ở 6/7 kịch bản (−7% đến
 −14%; S6 0,91 → 0,92 m, trong khoảng nhiễu), dự đoán quỹ đạo khi mất dấu
 (S7) 18,3 → 16,9 m. Bài nhiều mục tiêu có OSPA tăng 0,2–0,4 m ở 3/4 kịch bản
 vì `sigma_a` lớn hơn thì bộ lọc làm mượt ít hơn với mục tiêu bay đều, nhưng

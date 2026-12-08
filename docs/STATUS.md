@@ -1,6 +1,6 @@
 # Tình trạng dự án theo quy trình 10 bước
 
-> Cập nhật: 07/12/2026. Bảng gốc viết 22/11/2026 sau merge PR #1 (`1514fb2`);
+> Cập nhật: 09/12/2026 (chạy lại đêm 08→09/12, TEST_PLAN mục 8). Bảng gốc viết 22/11/2026 sau merge PR #1 (`1514fb2`);
 > từ đó đã có merge PR #2 (`eb5bbbb`, soak, ONNX, bảng này) và các đợt đo lại E1–E4
 > (mục 2). Nhánh làm việc `audit/danh-gia-phat-trien` hơn `origin/main` nhiều commit (xem `git log origin/main..HEAD`),
 > chưa gộp, chưa thấy PR.
@@ -20,7 +20,7 @@
 | 5. Khởi tạo dự án | git, README, `.gitignore`, `.env.example`, ruff, pre-commit, CI, `requirements.lock` | Đã kiểm thử đạt (CI) | — | — |
 | 6. Tính năng MVP | F-1..F-15 | Đã kiểm thử đạt (mô phỏng, x86) | Dữ liệu cảm biến thật (P3) | Cần dữ liệu / phần cứng |
 | 7. Bảo mật | [SECURITY.md](SECURITY.md): S-1..S-21, rủi ro còn lại R-1..R-11, dữ liệu cá nhân | Đã kiểm thử đạt | R-1 (mã dùng chung) chờ L-3; phần pháp lý cần người có chuyên môn xác nhận | Chủ dự án / GVHD |
-| 8. Kiểm thử | [TEST_PLAN.md](TEST_PLAN.md) | 124 test đơn vị + tích hợp (07/12/2026, Windows, numpy 2.5.5: 123 đạt, 1 bỏ qua vì chỉ chạy trên Linux), 6 bài đầu-cuối, chạy dài 40 phút đạt, ONNX khớp PyTorch; CI có 6 job | **Đo trên Jetson (A-13)**; chạy liên tục 7 ngày; kiểm thử chấp nhận với người dùng thật | Cần Jetson / máy chạy 7 ngày / người dùng |
+| 8. Kiểm thử | [TEST_PLAN.md](TEST_PLAN.md) | 124 test đơn vị + tích hợp (đêm 08→09/12/2026, Windows, numpy 2.5.5: 123 đạt, 1 bỏ qua vì chỉ chạy trên Linux), 6 bài đầu-cuối đạt, ruff sạch; chạy dài 40 phút đạt (22–23/11, WSL), ONNX khớp PyTorch (23/11); CI có 6 job | **Đo trên Jetson (A-13)**; chạy liên tục 7 ngày; kiểm thử chấp nhận với người dùng thật | Cần Jetson / máy chạy 7 ngày / người dùng |
 | 9. Triển khai | [DEPLOY.md](DEPLOY.md): Docker + Caddy HTTPS, sao lưu, giám sát, rollback, CI | Đã chạy thật trên máy phát triển (project và cổng riêng) | **Chưa triển khai lên máy trạm thật** | Chủ dự án: máy, mạng, quyết định deploy |
 | 10. Bảo trì | [MAINTENANCE.md](MAINTENANCE.md): việc định kỳ, danh sách cải tiến P1–P3 | Đã viết | — | — |
 
@@ -35,7 +35,8 @@
 | E1: hiệu chỉnh xác suất (temperature scaling) | T = 0,615 (RF) và 0,690 (micro-Doppler); ECE 0,0437 → 0,0098 và 0,0345 → 0,0125; độ chính xác không đổi | TEST_PLAN mục 7, `data/models/calibration.json` |
 | E2: cổng χ² của EKF | Cổng 99,99% theo số chiều, `sigma_a` 6 → 10 theo NIS. Một mục tiêu: RMSE giảm 6–14% ở 6/7 kịch bản; nhiều mục tiêu: OSPA tăng 0,2–0,4 m ở 3/4 kịch bản, vẫn 0 đổi ID. Huấn luyện lại Transformer với `sigma_a = 10` (07/12): **không tốt hơn bản đang dùng, giữ nguyên trọng số** | TEST_PLAN mục 7 |
 | E3: dữ liệu thật | Mới có danh sách 6 bộ ứng viên, **chưa tải**, giấy phép chưa xác nhận | [DATASETS_CANDIDATES.md](DATASETS_CANDIDATES.md) |
-| E4: runtime và độ trễ | Giữ PyTorch eager. Đo lại 07/12 trên Windows: E2 không thêm việc đáng kể; con số p95 tuyệt đối phụ thuộc tải máy (bầy 6 drone: 23–72 ms qua 4 lần chạy), **chưa kết luận**, cần máy yên hoặc Jetson | TEST_PLAN mục 7 |
+| Chạy lại đêm 08→09/12 | Độ chính xác, RMSE, OSPA, hiệu chỉnh lặp lại đúng số công bố. Hai chỗ lệch: (1) số so sánh "hợp nhất cộng đều" trong bài chống đánh lừa nay là 42,3% (số 10,9% đo trước E1); (2) trên Windows, `soak.py` chạy trong venv đo nhầm bộ nhớ tiến trình khởi chạy, nên tiêu chí bộ nhớ ở đó vô nghĩa (**chưa sửa**) | TEST_PLAN mục 8 |
+| E4: runtime và độ trễ | Giữ PyTorch eager. Đo lại 07/12 trên Windows: E2 không thêm việc đáng kể; con số p95 tuyệt đối phụ thuộc tải máy (bầy 6 drone: 23–72 ms qua 4 lần chạy), **chưa kết luận**, cần máy yên hoặc Jetson. Đêm 08→09/12 hai lần đo cho p95 bầy 6 drone 26,6 và 25,4 ms (dưới 50 ms, trên máy phát triển) | TEST_PLAN mục 7, 8 |
 
 ## 3. Việc chờ chủ dự án (không tự làm được)
 

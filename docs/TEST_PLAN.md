@@ -1,6 +1,6 @@
 # Kế hoạch và kết quả kiểm thử (bước 8)
 
-> Cập nhật: 23/11/2026; số test cập nhật 26/11/2026 và 07/12/2026 (124 test; thêm mục 7 phần "E2 sau cùng" và "E4-A đo lại"). Trạng thái dùng đúng các mức của dự án: **đã viết**,
+> Cập nhật: 23/11/2026; chạy lại đêm 08→09/12/2026 (mục 8); số test cập nhật 26/11/2026 và 07/12/2026 (124 test; thêm mục 7 phần "E2 sau cùng" và "E4-A đo lại"). Trạng thái dùng đúng các mức của dự án: **đã viết**,
 > **đã chạy**, **đã kiểm thử đạt**, **đã triển khai**, **người dùng đã nghiệm
 > thu**. Chưa mục nào ở mức "người dùng đã nghiệm thu".
 
@@ -471,3 +471,54 @@ Test mới: `test_soak.py` (9) và `test_frame_latency.py` (5), mục 2. Để t
 được `frame_latency.main` trong vài giây, hàm nhận thêm hai tham số `runs` và
 `frames`; giá trị mặc định giữ đúng số đã công bố (8×220, 5×200, 5×120).
 Các test này kiểm cấu trúc kết quả, không assert độ trễ tuyệt đối.
+
+## 8. Chạy lại đêm 08→09/12/2026
+
+Mã tại commit `325f2ce`. Máy phát triển: i7-6700HQ, Windows 11, Python 3.12.4,
+numpy 2.5.5, torch 2.11.0+cpu (tệp khoá dùng 2.15.0+cpu). Máy dùng chung, có
+tiến trình khác đang chạy. Kết quả ghi ra thư mục tạm (`EDGE_RESULTS_DIR`,
+`EDGE_MODELS_DIR`), **không đè** `data/results/`.
+
+| Việc | Kết quả |
+|---|---|
+| `pytest` | 124 thu thập: 123 đạt, 1 bỏ qua (quyền tệp POSIX) |
+| Đầu-cuối (`EDGE_E2E=1`) | 6 đạt |
+| `ruff check`, `ruff format --check` | sạch |
+| `evaluate`, `evaluate_mtt` | RMSE, độ đúng loại, OSPA, độ phủ, đổi ID, vết giả **giống hệt** số công bố |
+| `calibrate` | T và ECE giống số công bố |
+| `adversarial` | có phòng vệ 100%, chỉ camera 0% (như cũ); hợp nhất cộng đều **42,3%** (công bố 10,9%) |
+| `soak --minutes 10` | 25/25 quyết định ghi được, 0 lỗi, khung đứng lâu nhất 0,123 s. **Phần bộ nhớ không dùng được**, xem dưới |
+
+**Số "hợp nhất cộng đều" đổi vì đâu.** `data/results/adversarial.json` được ghi
+ngày 20/11, trước E1. Chạy lại cùng mã nhưng bỏ `calibration.json` (T = 1) cho
+đúng 10,9%; có T thì 42,3%. Vậy chênh lệch là do hiệu chỉnh xác suất. Kết quả
+của hệ có phòng vệ không đổi. Tệp kết quả, hình và báo cáo DOCX/PDF/slide
+**chưa** sinh lại.
+
+**Lỗi của công cụ chạy dài trên Windows (chưa sửa).** Trong venv, `python.exe`
+chỉ là tiến trình khởi chạy; máy chủ thật là tiến trình con. `soak.py` đo
+`psutil.Process(proc.pid)` nên đo nhầm: lần này báo 4,3 MB. Kiểm riêng: tiến
+trình được đo 4,2 MB trong khi tiến trình con giữ 177 MB. Vì vậy tiêu chí
+"bộ nhớ tăng dưới 5 MB/giờ" luôn đạt một cách vô nghĩa trong venv Windows. Lần
+đạt 40 phút ở mục 6 chạy trên WSL, không bị ảnh hưởng. Cần sửa: cộng bộ nhớ cả
+các tiến trình con, kèm một test.
+
+**Độ trễ (`frame_latency`, hai lần liên tiếp).** Mỗi ô: p50 / p95 / p99 ms (số
+khung vượt 50 ms).
+
+| Tải | Lần 1 | Lần 2 |
+|---|---|---|
+| 1 mục tiêu (S1–S7) | 0,6 / 10,5 / 18,7 (26) | 0,5 / 7,4 / 8,6 (0) |
+| M1 · 3 drone + 1 chim | 14,6 / 31,2 / 55,5 (12) | 11,5 / 20,3 / 23,1 (0) |
+| M2 · 2 drone bay sát nhau (cách 2°) | 7,7 / 18,2 / 25,7 (2) | 7,0 / 15,9 / 19,1 (0) |
+| M3 · bầy 6 drone trong mưa | 17,6 / 26,6 / 29,7 (0) | 17,2 / 25,4 / 28,3 (0) |
+| M4 · 2 drone + 2 chim | 9,7 / 18,1 / 22,0 (0) | 9,8 / 17,7 / 21,4 (0) |
+| 10 drone | 18,6 / 27,5 / 31,3 (0) | 19,2 / 28,5 / 33,3 (1) |
+
+p95 dưới 50 ms ở mọi tải trong cả hai lần, trên máy phát triển. Lần 1 có vài
+khung rất chậm (lớn nhất 365 ms). Đây vẫn **không** phải số của thiết bị đích,
+và hai lần đo không thay được kết luận E4. `data/results/frame_latency.json`
+giữ nguyên số 23/11.
+
+**Chưa chạy lần này:** `export_onnx` (venv không có gói `onnx`), huấn luyện lại
+mô hình, build Docker, `audit-deps.sh`, CI trên GitHub, Jetson, soak 7 ngày.
